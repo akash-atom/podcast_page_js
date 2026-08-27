@@ -35,6 +35,7 @@ console.log('[podcast_page_js] script loaded');
   var DESKTOP = {
     effect: 'coverflow',
     slidesPerView: 5,
+    loopAdditionalSlides: 2,
     coverflowEffect: {
       rotate: 34,        // deg of rotateY per step away from centre
       stretch: -45,      // negative pulls neighbours in, creating the overlap
@@ -83,6 +84,32 @@ console.log('[podcast_page_js] script loaded');
     return assign(assign({}, BASE), isMobile ? MOBILE : DESKTOP);
   }
 
+  // Swiper 11 loops by shuffling the real slides, so it needs more of them than
+  // fit on screen at once — with 5 CMS items and slidesPerView 5 it logs a loop
+  // warning, starts on the last card and leaves gaps at the edges. Repeating the
+  // set in the DOM gives the loop something to work with; the duplicates carry
+  // the same data-* attributes, so the detail block stays correct.
+  function padForLoop(wrapper, total) {
+    var minimum = DESKTOP.slidesPerView * 2 + 1;
+    if (total >= minimum) {
+      return;
+    }
+
+    // Round up to a whole number of sets, otherwise one revolution ends on a
+    // partial repeat and the counter shows the same episode twice at the seam.
+    var needed = Math.ceil(minimum / total) * total;
+
+    var originals = wrapper.querySelectorAll('.swiper-slide');
+    var count = total;
+
+    while (count < needed) {
+      for (var i = 0; i < originals.length && count < needed; i++) {
+        wrapper.appendChild(originals[i].cloneNode(true));
+        count++;
+      }
+    }
+  }
+
   /* ------------------------------------------------------------------ *
    * One slider
    * ------------------------------------------------------------------ */
@@ -119,6 +146,7 @@ console.log('[podcast_page_js] script loaded');
     };
 
     setText(els.total, pad(total));
+    padForLoop(wrapper, total);
 
     var mq = window.matchMedia(MOBILE_QUERY);
     var swiper = null;
@@ -144,7 +172,8 @@ console.log('[podcast_page_js] script loaded');
       setText(els.meta, guest && role ? guest + ' · ' + role : guest || role);
 
       setText(els.title, slide.getAttribute('data-title'));
-      setText(els.current, pad(swiper.realIndex + 1));
+      // realIndex runs over the padded set, so fold it back onto the real count.
+      setText(els.current, pad((swiper.realIndex % total) + 1));
 
       var url = slide.getAttribute('data-url');
       if (els.link && url) {
