@@ -7,7 +7,7 @@ Custom JavaScript for the Atomicwork podcast page in Webflow.
 Add this to the page's custom code in Webflow (before `</body>`):
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@aw-webflow/podcast_page_js@1.0.0/script.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@aw-webflow/podcast_page_js@1.0.2/script.min.js"></script>
 ```
 
 Pin an explicit version — the URL pattern is:
