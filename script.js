@@ -19,6 +19,11 @@ console.log('[podcast_page_js] script loaded');
 
   var MOBILE_QUERY = '(max-width: 767px)';
 
+  // Webflow can only bind a bare CMS field into a custom attribute, so slides
+  // carry data-slug and the CTA path is assembled here. Override per-slider by
+  // putting data-base="/some-path/" on the [data-pod="root"] element.
+  var PAGE_BASE = '/podcast/';
+
   // Shared by both breakpoints.
   var BASE = {
     loop: true,
@@ -84,6 +89,24 @@ console.log('[podcast_page_js] script loaded');
     return assign(assign({}, BASE), isMobile ? MOBILE : DESKTOP);
   }
 
+  // '/podcast/' + 'my-episode' — tolerant of a missing or doubled slash, and of
+  // a slug field that already holds a full path or an absolute URL.
+  function pageUrl(base, slug) {
+    if (!slug) {
+      return '';
+    }
+
+    if (slug.indexOf('http') === 0 || slug.charAt(0) === '/') {
+      return slug;
+    }
+
+    if (base.charAt(base.length - 1) !== '/') {
+      base += '/';
+    }
+
+    return base + slug;
+  }
+
   // Swiper 11 loops by shuffling the real slides, so it needs more of them than
   // fit on screen at once — with 5 CMS items and slidesPerView 5 it logs a loop
   // warning, starts on the last card and leaves gaps at the edges. Repeating the
@@ -145,6 +168,8 @@ console.log('[podcast_page_js] script loaded');
       link: find(root, 'link')
     };
 
+    var base = root.getAttribute('data-base') || PAGE_BASE;
+
     setText(els.total, pad(total));
     padForLoop(wrapper, total);
 
@@ -175,9 +200,20 @@ console.log('[podcast_page_js] script loaded');
       // realIndex runs over the padded set, so fold it back onto the real count.
       setText(els.current, pad((swiper.realIndex % total) + 1));
 
-      var url = slide.getAttribute('data-url');
+      // Prefer the episode's own template page; data-url (the YouTube link) is
+      // only the fallback for slides that don't carry a slug yet.
+      var page = pageUrl(base, slide.getAttribute('data-slug'));
+      var url = page || slide.getAttribute('data-url');
+
       if (els.link && url) {
         els.link.setAttribute('href', url);
+
+        // An internal page should open in the same tab; the YouTube fallback
+        // keeps whatever target Webflow put on the link.
+        if (page) {
+          els.link.removeAttribute('target');
+          els.link.removeAttribute('rel');
+        }
       }
     }
 
